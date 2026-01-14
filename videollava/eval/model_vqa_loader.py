@@ -5,6 +5,9 @@ import json
 from tqdm import tqdm
 import shortuuid
 
+import sys
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+sys.path.insert(0, PROJECT_ROOT)
 from videollava.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
 from videollava.conversation import conv_templates, SeparatorStyle
 from videollava.model.builder import load_pretrained_model
@@ -113,6 +116,7 @@ def eval_model(args):
                 top_p=args.top_p,
                 num_beams=args.num_beams,
                 max_new_tokens=args.max_new_tokens,
+                eos_token_id=args.eos_token,
                 use_cache=True if not args.return_gating_logit else False)
         if args.return_gating_logit:
             # import ipdb
@@ -158,9 +162,10 @@ if __name__ == "__main__":
     parser.add_argument("--temperature", type=float, default=0.2)
     parser.add_argument("--top_p", type=float, default=None)
     parser.add_argument("--num_beams", type=int, default=1)
-    parser.add_argument("--max_new_tokens", type=int, default=128)
+    parser.add_argument("--max_new_tokens", type=int, default=16)
     parser.add_argument("--local_rank", type=int, default=-1)
     parser.add_argument("--return_gating_logit", action="store_true")
+    parser.add_argument("--eos_token", type=int, default=151645)  # 151645 for Qwen, 2 for LLaMA
     args = parser.parse_args()
 
     eval_model(args)

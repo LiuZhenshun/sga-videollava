@@ -116,10 +116,15 @@ class LlavaMetaModel:
 
         if pretrain_mm_mlp_adapter is not None:
             mm_projector_weights = torch.load(pretrain_mm_mlp_adapter, map_location='cpu')
-            def get_w(weights, keyword):
-                return {k.split(keyword + '.')[1]: v for k, v in weights.items() if keyword in k}
+            # def get_w(weights, keyword):
+            #     return {k.split(keyword + '.')[1]: v for k, v in weights.items() if keyword in k}
 
-            self.mm_projector.load_state_dict(get_w(mm_projector_weights, 'mm_projector'))
+            # self.mm_projector.load_state_dict(get_w(mm_projector_weights, 'mm_projector'))
+            mm_projector_weights = {"0.weight": mm_projector_weights['linear_1.weight'],
+                                    "0.bias": mm_projector_weights['linear_1.bias'],
+                                    "2.weight": mm_projector_weights['linear_2.weight'],
+                                    "2.bias": mm_projector_weights['linear_2.bias']}
+            self.mm_projector.load_state_dict(mm_projector_weights, strict=True)
 
 
 class LlavaMetaForCausalLM(ABC):

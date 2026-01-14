@@ -1,0 +1,195 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Inference (MSRVTT-QA)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/videollava/eval/model_vqa_loader.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--model_path", "qwen6e-1B",
+                "--cache_dir", "./cache_dir",
+                "--video_dir", "/home/datasets/cszsliu/SGA/eval/GPT_Zero_Shot_QA/MSRVTT_Zero_Shot_QA/videos/all",
+                "--gt_file_question", "/home/datasets/cszsliu/SGA/eval/GPT_Zero_Shot_QA/MSRVTT_Zero_Shot_QA/test_q.json",
+                "--gt_file_answers", "/home/datasets/cszsliu/SGA/eval/GPT_Zero_Shot_QA/MSRVTT_Zero_Shot_QA/test_a.json",
+                "--output_dir", "./results/GPT_Zero_Shot_QA/MSRVTT_Zero_Shot_QA/qwen-6e-1B",
+                "--output_name", "1_0",
+                "--num_chunks", "1",
+                "--chunk_idx", "0"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "CUDA_VISIBLE_DEVICES": "1"
+            }
+        },
+        {
+            "name": "Debug Video-LLaVA Pretraining",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/videollava/train/train_mem.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--model_name_or_path", "/home/comp/24484784/projects/SGA/Video-LLaVA/cache_dir/vicuna-7b-v1.5",
+                "--version", "v1",
+                "--data_path", "/home/datasets/cszsliu/SGA/pretrain/train_json/llava_image_.json", "/home/datasets/cszsliu/SGA/pretrain/train_json/valley_.json",
+                "--image_folder", "/home/datasets/cszsliu/SGA/pretrain/",
+                "--image_tower", "LanguageBind/LanguageBind_Image",
+                "--video_folder", "/home/datasets/cszsliu/SGA/pretrain/",
+                "--video_tower", "LanguageBind/LanguageBind_Video_merge",
+                "--mm_projector_type", "mlp2x_gelu",
+                "--tune_mm_mlp_adapter", "True",
+                "--mm_vision_select_layer", "-2",
+                "--mm_use_im_start_end", "False",
+                "--mm_use_im_patch_token", "False",
+                "--bf16", "True",
+                "--output_dir", "./checkpoints/videollava-7b-pretrain",
+                "--num_train_epochs", "1",
+                "--per_device_train_batch_size", "1",
+                "--per_device_eval_batch_size", "1",
+                "--gradient_accumulation_steps", "1",
+                "--eval_strategy", "no",
+                "--save_strategy", "steps",
+                "--save_steps", "24000",
+                "--save_total_limit", "1",
+                "--learning_rate", "1e-3",
+                "--weight_decay", "0.",
+                "--warmup_ratio", "0.03",
+                "--lr_scheduler_type", "cosine",
+                "--logging_steps", "1",
+                "--tf32", "True",
+                "--model_max_length", "2048",
+                "--tokenizer_model_max_length", "3072",
+                "--gradient_checkpointing", "True",
+                "--dataloader_num_workers", "8",
+                "--lazy_preprocess", "True",
+                "--report_to", "tensorboard",
+                "--cache_dir", "./cache_dir"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "HF_DATASETS_OFFLINE": "1",
+                "TRANSFORMERS_OFFLINE": "1",
+                "CUDA_VISIBLE_DEVICES": "3"
+            }
+        },
+        {
+            "name": "Debug Video-LLaVA finetune lora",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/videollava/train/train_mem.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+            "--lora_enable", "True", "--lora_r", "128", "--lora_alpha", "256", "--mm_projector_lr", "2e-5",
+            // "--deepspeed", "./scripts/zero2_offload.json",
+            "--model_name_or_path", "./cache_dir/Qwen3-0.6B",
+            // "--model_name_or_path", "./cache_dir/vicuna-7b-v1.5",
+            // "--uni_teacher", "",
+            "--version", "qwen",
+            "--data_path", "/root/autodl-tmp/datasets/sga/pretrain/train_json/llava_image_tune_.json", "/root/autodl-tmp/datasets/sga/pretrain/train_json/videochatgpt_tune_.json", "/root/autodl-tmp/datasets/sga/pretrain/train_json/nlp_tune.json",
+            "--image_folder", "/root/autodl-tmp/datasets/sga/pretrain",
+            "--image_tower", "./cache_dir/LanguageBind_Image",
+            "--video_folder", "/root/autodl-tmp/datasets/sga/pretrain",
+            "--video_tower", "./cache_dir/LanguageBind_Video_merge",
+            "--mm_projector_type", "mlp2x_gelu",
+            // "--pretrain_mm_mlp_adapter", "./cache_dir/multi_modal_projector.pth",   
+            "--mm_vision_select_layer", "-2",
+            "--mm_use_im_start_end", "False",
+            "--mm_use_im_patch_token", "False",
+            "--image_aspect_ratio", "pad",
+            "--group_by_modality_length", "True",
+            "--bf16", "True",
+            "--output_dir", "./checkpoints/videollava-7b-lora",
+            "--num_train_epochs", "1",
+            // "--max_steps", "1", // for debug
+            "--per_device_train_batch_size", "2",
+            "--per_device_eval_batch_size", "1",
+            "--gradient_accumulation_steps", "1",
+            "--eval_strategy", "no",
+            "--save_strategy", "steps",
+            "--save_steps", "50000",
+            "--save_total_limit", "1",
+            "--learning_rate", "2e-4",
+            "--weight_decay", "0.",
+            "--warmup_ratio", "0.03",
+            "--lr_scheduler_type", "cosine",
+            "--logging_steps", "100",
+            "--tf32", "True",
+            "--model_max_length", "2048",
+            "--tokenizer_model_max_length", "1024",
+            "--gradient_checkpointing", "True",
+            "--dataloader_num_workers", "4",
+            "--gradient_checkpointing", "True",
+            "--dataloader_num_workers", "4",
+            "--lazy_preprocess", "True",
+            "--report_to", "tensorboard",
+            "--cache_dir", "./cache_dir"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "HF_DATASETS_OFFLINE": "1",
+                "TRANSFORMERS_OFFLINE": "1",
+                "CUDA_VISIBLE_DEVICES": "0"
+            }
+        },
+        {
+            "name": "Debug GQA Image Evaluation",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/videollava/eval/model_vqa_loader.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--model-path", "./checkpoints/videollavaqwen-6e-1b-lora/runs/llavaqwenloraJan14_01-30-38_autodl-container-3bd24aaa12-41a686a4",
+                "--model-base", "./cache_dir/Qwen3-0.6B",
+                "--question-file", "/root/autodl-tmp/datasets/sga/eval/gqa/llava_gqa_testdev_balanced.jsonl",
+                "--image-folder", "/root/autodl-tmp/datasets/sga/eval/gqa/data/images",
+                "--answers-file", "/root/autodl-tmp/datasets/sga/eval/gqa/answers/llava_gqa_testdev_balanced/qwen6e-1B/prediction.json",
+                "--num-chunks", "1",
+                "--chunk-idx", "0",
+                "--temperature", "0",
+                "--conv-mode", "qwen"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "CUDA_VISIBLE_DEVICES": "1"
+            }
+        },
+        {
+            "name": "Debug videollava convertion (gqa)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/root/autodl-tmp/datasets/sga/eval/gqa/answers/llava_gqa_testdev_balanced/llava-qwen-6e-1/postprocesor.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--src", "/root/autodl-tmp/datasets/sga/eval/gqa/answers/llava_gqa_testdev_balanced/llava-qwen-6e-1/merge.jsonl",
+                "--dst", "/root/autodl-tmp/datasets/sga/eval/gqa/answers/llava_gqa_testdev_balanced/llava-qwen-6e-1/testdev_balanced_predictions_processed.json"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "CUDA_VISIBLE_DEVICES": "1"
+            }
+        },
+        {
+            "name": "Debug videollava scoring (gqa)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/videollava/eval/eval_gqa.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--tier", "Val",
+                "--questions", "/root/autodl-tmp/datasets/sga/eval/gqa/data/testdev_balanced_questions.json",
+                "--predictions", "/root/autodl-tmp/datasets/sga/eval/gqa/answers/llava_gqa_testdev_balanced/llava-qwen-6e-1/testdev_balanced_predictions_processed.json"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "CUDA_VISIBLE_DEVICES": "1"
+            }
+        },
+    ]
+}

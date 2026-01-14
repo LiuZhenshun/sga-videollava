@@ -8,10 +8,30 @@ from transformers.trainer import (
     is_sagemaker_mp_enabled,
     get_parameter_names,
     has_length,
-    ALL_LAYERNORM_LAYERS,
-    ShardedDDPOption,
+    # ALL_LAYERNORM_LAYERS,
+    # ShardedDDPOption,
     logger,
 )
+
+ALL_LAYERNORM_LAYERS = [torch.nn.LayerNorm]
+from enum import Enum
+class ExplicitEnum(str, Enum):
+    """
+    Enum with more explicit error message for missing values.
+    """
+
+    @classmethod
+    def _missing_(cls, value):
+        raise ValueError(
+            f"{value} is not a valid {cls.__name__}, please select one of {list(cls._value2member_map_.keys())}"
+        )
+class ShardedDDPOption(ExplicitEnum):
+    SIMPLE = "simple"
+    ZERO_DP_2 = "zero_dp_2"
+    ZERO_DP_3 = "zero_dp_3"
+    OFFLOAD = "offload"
+    AUTO_WRAP = "auto_wrap"
+
 from typing import List, Optional
 
 
@@ -132,7 +152,23 @@ class LengthGroupedSampler(Sampler):
 
 class LLaVATrainer(Trainer):
 
-    def _get_train_sampler(self) -> Optional[torch.utils.data.Sampler]:
+    # def _get_train_sampler(self) -> Optional[torch.utils.data.Sampler]:
+    #     if self.train_dataset is None or not has_length(self.train_dataset):
+    #         return None
+
+    #     if self.args.group_by_modality_length:
+    #         lengths = self.train_dataset.modality_lengths
+    #         return LengthGroupedSampler(
+    #             self.args.train_batch_size,
+    #             world_size=self.args.world_size * self.args.gradient_accumulation_steps,
+    #             lengths=lengths,
+    #             group_by_modality=True,
+    #         )
+    #     else:
+    #         return super()._get_train_sampler()
+
+    def _get_train_sampler(self, dataset=None) -> Optional[torch.utils.data.Sampler]:
+        # 保持原有逻辑的判断条件不变
         if self.train_dataset is None or not has_length(self.train_dataset):
             return None
 
@@ -145,7 +181,11 @@ class LLaVATrainer(Trainer):
                 group_by_modality=True,
             )
         else:
-            return super()._get_train_sampler()
+            # 修复：调用父类方法时，如果有传入 dataset 则传递，否则保持原有调用方式
+            if dataset is not None:
+                return super()._get_train_sampler(dataset)
+            else:
+                return super()._get_train_sampler()
 
     def create_optimizer(self):
         """
@@ -156,8 +196,8 @@ class LLaVATrainer(Trainer):
         """
         if is_sagemaker_mp_enabled():
             return super().create_optimizer()
-        if self.sharded_ddp == ShardedDDPOption.SIMPLE:
-            return super().create_optimizer()
+        # if self.sharded_ddp == ShardedDDPOption.SIMPLE:
+        #     return super().create_optimizer()
 
         opt_model = self.model
 
@@ -211,32 +251,32 @@ class LLaVATrainer(Trainer):
                 ]
 
             optimizer_cls, optimizer_kwargs = Trainer.get_optimizer_cls_and_kwargs(self.args)
+            self.optimizer = optimizer_cls(optimizer_grouped_parameters, **optimizer_kwargs)
+            # if self.sharded_ddp == ShardedDDPOption.SIMPLE:
+            #     self.optimizer = OSS(
+            #         params=optimizer_grouped_parameters,
+            #         optim=optimizer_cls,
+            #         **optimizer_kwargs,
+            #     )
+            # else:
+            #     self.optimizer = optimizer_cls(optimizer_grouped_parameters, **optimizer_kwargs)
+            #     if optimizer_cls.__name__ == "Adam8bit":
+            #         import bitsandbytes
 
-            if self.sharded_ddp == ShardedDDPOption.SIMPLE:
-                self.optimizer = OSS(
-                    params=optimizer_grouped_parameters,
-                    optim=optimizer_cls,
-                    **optimizer_kwargs,
-                )
-            else:
-                self.optimizer = optimizer_cls(optimizer_grouped_parameters, **optimizer_kwargs)
-                if optimizer_cls.__name__ == "Adam8bit":
-                    import bitsandbytes
+            #         manager = bitsandbytes.optim.GlobalOptimManager.get_instance()
 
-                    manager = bitsandbytes.optim.GlobalOptimManager.get_instance()
-
-                    skipped = 0
-                    for module in opt_model.modules():
-                        if isinstance(module, nn.Embedding):
-                            skipped += sum({p.data_ptr(): p.numel() for p in module.parameters()}.values())
-                            logger.info(f"skipped {module}: {skipped/2**20}M params")
-                            manager.register_module_override(module, "weight", {"optim_bits": 32})
-                            logger.debug(f"bitsandbytes: will optimize {module} in fp32")
-                    logger.info(f"skipped: {skipped/2**20}M params")
+            #         skipped = 0
+            #         for module in opt_model.modules():
+            #             if isinstance(module, nn.Embedding):
+            #                 skipped += sum({p.data_ptr(): p.numel() for p in module.parameters()}.values())
+            #                 logger.info(f"skipped {module}: {skipped/2**20}M params")
+            #                 manager.register_module_override(module, "weight", {"optim_bits": 32})
+            #                 logger.debug(f"bitsandbytes: will optimize {module} in fp32")
+            #         logger.info(f"skipped: {skipped/2**20}M params")
 
         return self.optimizer
 
-    def _save_checkpoint(self, model, trial, metrics=None):
+    def _save_checkpoint(self, model, trial):
         if getattr(self.args, 'tune_mm_mlp_adapter', False):
             from transformers.trainer_utils import PREFIX_CHECKPOINT_DIR
             checkpoint_folder = f"{PREFIX_CHECKPOINT_DIR}-{self.state.global_step}"
@@ -255,7 +295,7 @@ class LLaVATrainer(Trainer):
                 self.model.config.save_pretrained(output_dir)
                 torch.save(weight_to_save, os.path.join(output_dir, f'mm_projector.bin'))
         else:
-            super(LLaVATrainer, self)._save_checkpoint(model, trial, metrics)
+            super(LLaVATrainer, self)._save_checkpoint(model, trial)
 
     def _save(self, output_dir: Optional[str] = None, state_dict=None):
         if getattr(self.args, 'tune_mm_mlp_adapter', False):

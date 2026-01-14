@@ -10,6 +10,7 @@ class SeparatorStyle(Enum):
     MPT = auto()
     PLAIN = auto()
     LLAMA_2 = auto()
+    QWEN = auto()
 
 
 @dataclasses.dataclass
@@ -98,6 +99,15 @@ class Conversation:
                     ret += message + seps[i % 2]
                 else:
                     ret += ""
+        elif self.sep_style == SeparatorStyle.QWEN:
+            ret = self.sep + "system\n" + self.system + self.sep2 
+            for i, (role, message) in enumerate(messages):
+                if message:
+                    if type(message) is tuple:
+                        message, _, _ = message
+                    ret += self.sep + role + ": " + message + self.sep2
+                else:
+                    ret += self.sep + role + ": "
         else:
             raise ValueError(f"Invalid style: {self.sep_style}")
 
@@ -217,6 +227,17 @@ class Conversation:
             "sep2": self.sep2,
         }
 
+qwen = Conversation(
+    system="A chat between a curious user and an artificial intelligence assistant. "
+    "The assistant gives helpful, concise, and polite answers to the user's questions.",
+    roles=("user", "assistant"),
+    version="qwen",
+    messages=(),
+    offset=0,
+    sep_style=SeparatorStyle.QWEN,
+    sep="<|im_start|>",
+    sep2="<|im_end|>",
+)
 
 conv_vicuna_v0 = Conversation(
     system="A chat between a curious human and an artificial intelligence assistant. "
@@ -260,6 +281,7 @@ conv_vicuna_v1 = Conversation(
     sep=" ",
     sep2="</s>",
 )
+
 
 conv_llama_2 = Conversation(
     system="""You are a helpful, respectful and honest assistant. Always answer as helpfully as possible, while being safe.  Your answers should not include any harmful, unethical, racist, sexist, toxic, dangerous, or illegal content. Please ensure that your responses are socially unbiased and positive in nature.
@@ -364,6 +386,7 @@ conv_templates = {
     "v1": conv_vicuna_v1,
     "vicuna_v1": conv_vicuna_v1,
     "llama_2": conv_llama_2,
+    "qwen": qwen,
 
     "plain": conv_llava_plain,
     "v0_plain": conv_llava_plain,

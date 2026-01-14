@@ -5,6 +5,8 @@ IMAGE_FOLDER="llava_all_image_video"
 VIDEO_FOLDER="llava_all_image_video"
 cd /path/to/Video-LLaVA
 
+export DEEPSPEED_LOG_LEVEL=DEBUG
+
 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 deepspeed videollava/train/train_mem.py \
     --deepspeed ./scripts/zero2_offload.json \
     --model_name_or_path lmsys/vicuna-7b-v1.5 \

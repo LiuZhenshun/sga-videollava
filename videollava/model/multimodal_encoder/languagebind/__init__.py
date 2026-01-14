@@ -111,6 +111,14 @@ class LanguageBindImageTower(nn.Module):
     ############################################################
     def load_model(self):
         model = LanguageBindImage.from_pretrained(self.image_tower_name, cache_dir=self.cache_dir)
+         # 🔥 KEY FIX: Explicitly set attention implementation to "eager"
+        # This resolves the KeyError: None issue
+        if hasattr(model.vision_model.config, '_attn_implementation'):
+            if model.vision_model.config._attn_implementation is None:
+                model.vision_model.config._attn_implementation = "eager"
+        else:
+            # Fallback: Add the parameter if it doesn't exist
+            model.vision_model.config._attn_implementation = "eager"
         self.image_tower = model.vision_model
         self.image_tower.requires_grad_(False)
 
@@ -193,6 +201,14 @@ class LanguageBindVideoTower(nn.Module):
     ############################################################
     def load_model(self):
         model = LanguageBindVideo.from_pretrained(self.video_tower_name, cache_dir=self.cache_dir)
+         # 🔥 KEY FIX: Explicitly set attention implementation to "eager"
+        # This resolves the KeyError: None issue
+        if hasattr(model.vision_model.config, '_attn_implementation'):
+            if model.vision_model.config._attn_implementation is None:
+                model.vision_model.config._attn_implementation = "eager"
+        else:
+            # Fallback: Add the parameter if it doesn't exist
+            model.vision_model.config._attn_implementation = "eager"
         self.video_processor = LanguageBindVideoProcessor(model.config)
 
 
